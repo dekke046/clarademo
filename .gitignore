@@ -1,0 +1,10 @@
+# Go build output binary
+clarademo
+
+# Excel source files
+*.xlsx
+*.xls
+*.xlsm
+
+# macOS Finder metadata
+.DS_Store

@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clara van Assisi Parochie Demografisch Overzicht</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; color: #1a1a2e; }
+  header { background: #1a3a5c; color: #fff; padding: 1.4rem 2rem; }
+  header h1 { font-size: 1.5rem; font-weight: 600; }
+  header p  { font-size: .85rem; opacity: .75; margin-top: .25rem; }
+  .meta { display: flex; gap: 1.5rem; flex-wrap: wrap; padding: .9rem 2rem; background: #fff;
+          border-bottom: 1px solid #dde3ec; font-size: .82rem; color: #555; }
+  .meta strong { color: #1a3a5c; }
+	.meta-info {
+		margin-left: auto;
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: .4rem;
+		border: 1px solid #c5cfe0;
+		border-radius: 18px;
+		padding: .26rem .72rem;
+		background: #f8fbff;
+		color: #1a3a5c;
+		cursor: help;
+		transition: background .16s ease, border-color .16s ease, color .16s ease;
+	}
+	.meta-info:hover,
+	.meta-info:focus-within {
+		background: #eef5ff;
+		border-color: #9fb5d7;
+		color: #102a43;
+	}
+	.meta-info .dot {
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		background: #1a3a5c;
+		color: #fff;
+		font-size: .72rem;
+		font-weight: 700;
+		transition: transform .16s ease;
+	}
+	.meta-info:hover .dot,
+	.meta-info:focus-within .dot {
+		transform: scale(1.05);
+	}
+	.meta-tooltip {
+		position: absolute;
+		top: calc(100% + 10px);
+		right: 0;
+		width: min(860px, calc(100vw - 3rem));
+		opacity: 0;
+		pointer-events: none;
+		transform: translateY(8px) scale(.985);
+		transform-origin: top right;
+		transition: opacity .18s ease, transform .18s ease;
+		background: rgba(17, 24, 39, .97);
+		color: #e5e7eb;
+		border-radius: 8px;
+		border: 1px solid rgba(148, 163, 184, .25);
+		box-shadow: 0 12px 30px rgba(15, 23, 42, .34);
+		backdrop-filter: blur(2px);
+		padding: .9rem 1rem;
+		z-index: 20;
+	}
+	.meta-tooltip::before {
+		content: "";
+		position: absolute;
+		top: -6px;
+		right: 18px;
+		width: 10px;
+		height: 10px;
+		background: rgba(17, 24, 39, .97);
+		border-left: 1px solid rgba(148, 163, 184, .25);
+		border-top: 1px solid rgba(148, 163, 184, .25);
+		transform: rotate(45deg);
+	}
+	.meta-info:hover .meta-tooltip,
+	.meta-info:focus-within .meta-tooltip {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+	.meta-tooltip h3 {
+		font-size: .88rem;
+		margin-bottom: .45rem;
+		color: #fff;
+	}
+	.meta-tooltip ul {
+		margin: 0 0 .65rem 1.05rem;
+	}
+	.meta-tooltip li {
+		margin-bottom: .2rem;
+	}
+	.meta-tooltip strong {
+		color: #f8fafc;
+		font-weight: 700;
+	}
+	.meta-tooltip-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		gap: .25rem .8rem;
+		font-size: .78rem;
+		color: #e5e7eb;
+	}
+	.meta-tooltip-note {
+		margin-top: .55rem;
+		padding-top: .55rem;
+		border-top: 1px solid rgba(148, 163, 184, .18);
+		font-size: .76rem;
+		color: #cbd5e1;
+	}
+	.proj-title-info {
+		margin-left: 0;
+		border-radius: 8px;
+		padding: .22rem .6rem;
+		font-size: 1.02rem;
+		font-weight: 600;
+	}
+	.proj-title-info .meta-tooltip {
+		left: 0;
+		right: auto;
+		width: min(760px, calc(100vw - 3rem));
+		transform-origin: top left;
+	}
+	.proj-title-info .meta-tooltip::before {
+		left: 18px;
+		right: auto;
+	}
+  main { padding: 1.5rem 2rem; max-width: 1300px; margin: 0 auto; }
+  section { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.08);
+            margin-bottom: 2rem; padding: 1.5rem; }
+  h2 { font-size: 1.1rem; font-weight: 600; color: #1a3a5c; margin-bottom: 1rem; }
+  /* Tabs */
+  .tab-bar { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.2rem; }
+  .tab-btn { padding: .45rem .9rem; border: 1px solid #c5cfe0; border-radius: 20px;
+             background: #f4f6f9; font-size: .82rem; cursor: pointer; transition: background .15s; }
+  .tab-btn:hover  { background: #dde7f5; }
+  .tab-btn.active { background: #1a3a5c; color: #fff; border-color: #1a3a5c; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .chart-wrap { position: relative; height: 380px; }
+  /* Projection selectors */
+  .sel-row { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; align-items: center; }
+  .sel-row label { font-size: .82rem; }
+  .sel-row input[type=checkbox] { accent-color: #1a3a5c; }
+  .proj-wrap { position: relative; height: 400px; }
+  /* Footer */
+  footer { text-align: center; padding: 1rem; font-size: .75rem; color: #888; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Clara van Assisi Parochie Demografisch Overzicht</h1>
+  <p>Gegenereerd op 04-06-2026 19:54</p>
+</header>
+<div class="meta">
+  <span><strong>Referentiejaar:</strong> 2026</span>
+  <span><strong>Totaal parochianen:</strong> 4939</span>
+  <span><strong>Leeftijdsgroepen:</strong> 5 jaar</span>
+  <span><strong>Levensverwachting (basis):</strong> 82 jaar</span>
+  <span><strong>Levensverwachting (optimistisch):</strong> 85 jaar</span>
+	<span class="meta-info" tabindex="0" aria-label="Informatie over filters">
+		<span class="dot">i</span> Informatie
+		<span class="meta-tooltip" role="tooltip">
+			<h3>Gebruikte filterregels</h3>
+			<ul>
+				<li>Relatiestatus moet exact "Parochiaan" zijn.</li>
+				<li>Parochie-match: Geografisch parochienummer = 12493 en Geografisch locatienaam is een geldige locatie.</li>
+				<li>Voor locatiegrafieken is alleen Geografisch locatienaam toegestaan: Goddelijke Verlosser, De Heer die wederkomt, H. Andreas, H. Paulus.</li>
+				<li>Geboortedatum mag niet leeg zijn en moet parsebaar zijn als datum.</li>
+			</ul>
+			<h3>Filtering resultaat (deze run)</h3>
+			<span class="meta-tooltip-grid">
+				<span><strong>Ingelezen:</strong> 6275</span>
+				<span><strong>Meegenomen:</strong> 4939</span>
+				<span><strong>Uitgesloten lege status:</strong> 0</span>
+				<span><strong>Uitgesloten status != Parochiaan:</strong> 743</span>
+				<span><strong>Uitgesloten buiten parochie:</strong> 495</span>
+				<span><strong>Uitgesloten onbekende locatie:</strong> 1</span>
+				<span><strong>Uitgesloten lege geboortedatum:</strong> 97</span>
+				<span><strong>Uitgesloten onparseerbare geboortedatum:</strong> 0</span>
+			</span>
+			<h3 style="margin-top: .7rem;">Geslacht binnen selectie</h3>
+			<div class="meta-tooltip-grid">
+				<span><strong>Man:</strong> 1783</span>
+				<span><strong>Vrouw:</strong> 1823</span>
+				<span><strong>Onbekend:</strong> 27</span>
+				<span><strong>Blanks:</strong> 1306</span>
+			</div>
+			<div class="meta-tooltip-note">De gender-telling is alleen gebaseerd op de rijen die na de filterregels zijn meegenomen.</div>
+		</span>
+	</span>
+</div>
+<main>
+
+<!-- ── Leeftijdsverdeling ───────────────────────────────────────────────── -->
+<section>
+	<h2>
+		<span class="meta-info proj-title-info" tabindex="0" aria-label="Uitleg leeftijdsverdeling projectie">
+			Leeftijdsverdeling per locatie
+			<span class="meta-tooltip" role="tooltip">
+				<h3>Uitleg 2036-extrapolatie</h3>
+				<ul>
+					<li>Voor 2026 toont de grafiek de feitelijke aantallen per leeftijdsgroep.</li>
+					<li>Voor 2036 wordt iedereen 10 jaar ouder geplaatst in de passende leeftijdsgroep.</li>
+					<li>Daarna wordt per persoon een overlevingskans toegepast; de bijdrage is dus vaak een fractie.</li>
+					<li>Iemand uit 95-99 schuift richting 101+, maar niet automatisch als volledig 1 persoon.</li>
+				</ul>
+				<div class="meta-tooltip-note">De 2036-balken zijn verwachte aantallen (som van kansen), geen harde persoonsaantallen.</div>
+			</span>
+		</span>
+	</h2>
+	<div class="sel-row" id="age-year-toggles"></div>
+	<div id="age-year-note" style="margin-bottom: 1rem; font-size: .82rem; color: #666;"></div>
+	<div id="age-location-total" style="margin: -.4rem 0 1rem 0; font-size: .84rem; color: #1a3a5c; font-weight: 600;"></div>
+  <div class="tab-bar" id="age-tabs"></div>
+  <div id="age-panels"></div>
+</section>
+
+<!-- ── 10-jaars verwachting ────────────────────────────────────────────── -->
+<section>
+	<h2>
+		<span class="meta-info proj-title-info" tabindex="0" aria-label="Uitleg projectiemodel">
+			Verwachte ontwikkeling — projectie komende 10 jaar
+			<span class="meta-tooltip" role="tooltip">
+				<h3>Uitleg van dit projectiemodel</h3>
+				<ul>
+					<li>Deze projectie is sterfte-gebaseerd en gebruikt de huidige leeftijd per persoon.</li>
+					<li>Er is geen harde leeftijdsgrens: boven 82 of 85 jaar wordt iemand niet automatisch verwijderd.</li>
+					<li>Per jaar wordt een overlevingskans berekend op basis van levensverwachting en spreiding.</li>
+					<li>De grafiek toont het verwachte aantal (som van kansen), niet een exacte persoonslijst.</li>
+				</ul>
+				<div class="meta-tooltip-note">Doorgetrokken lijn: basis (82 jaar). Gestippelde lijn: optimistisch (85 jaar).</div>
+			</span>
+		</span>
+	</h2>
+  <div class="sel-row" id="proj-toggles"></div>
+  <div class="proj-wrap"><canvas id="projChart"></canvas></div>
+</section>
+
+</main>
+<footer>Bron: ledenadministratie DocBase · model o.b.v. Nederlandse levensverwachting</footer>
+
+<script>
+// ── data ────────────────────────────────────────────────────────────────────
+const LABELS      = ["0-4","5-9","10-14","15-19","20-24","25-29","30-34","35-39","40-44","45-49","50-54","55-59","60-64","65-69","70-74","75-79","80-84","85-89","90-94","95-99","101+"];
+const TABS        = [{"ID":"totaal","Label":"Totaal","Counts":[20,31,72,86,138,233,320,356,343,332,367,459,488,489,397,342,227,141,72,18,8]},{"ID":"goddelijke_verlosser","Label":"Goddelijke Verlosser","Counts":[16,19,33,39,66,96,188,209,189,170,178,209,213,221,189,168,114,61,33,10,7]},{"ID":"de_heer_die_wederkomt","Label":"De Heer die wederkomt","Counts":[3,4,14,29,41,72,73,76,76,74,97,124,146,136,109,83,64,39,16,6,1]},{"ID":"h_andreas","Label":"H. Andreas","Counts":[0,2,5,2,10,12,21,30,25,20,24,36,43,58,38,24,18,22,9,1,0]},{"ID":"h_paulus","Label":"H. Paulus","Counts":[1,6,20,16,21,53,38,41,53,68,68,90,86,74,61,67,31,19,14,1,0]}];
+const AGE_SERIES  = [{"year":2026,"label":"2026","byLocation":{"de_heer_die_wederkomt":[3,4,14,29,41,72,73,76,76,74,97,124,146,136,109,83,64,39,16,6,1],"goddelijke_verlosser":[16,19,33,39,66,96,188,209,189,170,178,209,213,221,189,168,114,61,33,10,7],"h_andreas":[0,2,5,2,10,12,21,30,25,20,24,36,43,58,38,24,18,22,9,1,0],"h_paulus":[1,6,20,16,21,53,38,41,53,68,68,90,86,74,61,67,31,19,14,1,0],"totaal":[20,31,72,86,138,233,320,356,343,332,367,459,488,489,397,342,227,141,72,18,8]}},{"year":2036,"label":"2036","byLocation":{"de_heer_die_wederkomt":[0,0,2.999999999995821,3.9999999996044786,13.999999971716846,28.99999925582625,40.99998383475423,71.99970701466799,72.99740032262184,75.9825578188597,75.8885366413192,73.53558137527443,94.77126103874117,116.5592852012473,125.7968174910178,100.53939095920805,65.25516999280956,36.956487884517124,20.378261243221342,8.694527524022392,3.0677922173549734],"goddelijke_verlosser":[0,0,15.999999999968647,18.999999999006764,32.999999953268194,38.99999897453788,65.99997421486057,95.9995919797384,187.9925738422583,208.94268525020192,188.73591678037025,168.86217111702027,173.99905051206753,195.53398034211313,182.50145306362634,164.31884136479184,112.91682455834604,75.32211567132013,36.33297825492188,13.540794608258377,6.450926424978138],"h_andreas":[0,0,0,1.999999999969043,4.999999994573144,1.99999992329808,9.999996860944407,11.999968602647643,20.999087707187584,29.99231689313917,24.96289276525887,19.877696189571033,23.434019134638053,33.69470144434508,36.822040420923514,43.029627134598236,22.974152395933668,10.921723953692448,5.847096732128009,4.640961067580097,1.4995502685939754],"h_paulus":[0,0,0.9999999999993765,5.999999999449238,19.999999972644336,15.999999583356963,20.999991539779984,52.999787879015464,37.99850027978768,40.99045539173789,52.91816835228626,67.58555450724617,66.54012106343538,84.41533568560277,73.91851831887882,55.349934402258235,36.429944331547595,30.540198887054544,10.003777233428188,4.293651695333228,2.102572517516526],"totaal":[0,0,19.999999999963844,30.99999999802953,71.99999989220245,85.99999773701917,137.99994645033925,232.99905547606969,319.98756215185597,355.90801535393854,342.5055145392341,329.8610031891117,358.7444517488835,430.2033026733068,419.03882929444745,363.2377938608552,237.57609127863708,153.7405263965839,72.5621134636995,31.16993489519411,13.120841428443603]}}];
+const PROJ_YEARS  = [0,1,2,3,4,5,6,7,8,9,10];
+const PROJ_BASE   = {"De Heer die wederkomt":[1283,1259.1822482235787,1235.0353135161517,1210.5897049610758,1185.8744564389647,1160.9173008210096,1135.7449422796249,1110.3834096110331,1084.8584679180597,1059.1960617110076,1033.4227597867794],"Goddelijke Verlosser":[2428,2384.651062272808,2340.9811994390516,2297.0246889811933,2252.817449124558,2208.396712141473,2163.8007206137404,2119.068453516048,2074.239382405411,2029.3532522481646,1984.4498769116515],"H. Andreas":[400,391.0996118199236,382.14223979503356,373.1418310981994,364.10977186114576,355.05533716134835,345.98623568116204,336.90920651138447,327.83062423107185,318.7570700811393,309.6958314890221],"H. Paulus":[828,814.2058606125576,800.1384752556346,785.8186964026994,771.2664589513772,756.5008107899168,741.5399785770587,726.4014623693062,711.1021535457035,695.6584710997504,680.086511640359],"Totaal":[4939,4849.138782928868,4758.297228005871,4666.574921443168,4574.068136376046,4480.870160913748,4387.071877151586,4292.762532007772,4198.030628100247,4102.964855140062,4007.654979827812]};
+const PROJ_OPT    = {"De Heer die wederkomt":[1283,1265.137679340097,1246.6982275796497,1227.7016873589728,1208.1688149193346,1188.1209871215856,1167.5801821965097,1146.56903685636,1125.1109768682406,1103.2304125192613,1080.9529850212155],"Goddelijke Verlosser":[2428,2395.2543075256644,2361.672029898308,2327.277550924082,2292.099219487993,2256.1691329608257,2219.522889697559,2182.199323616179,2144.2402304388957,2105.6900912145156,2066.595794600904],"H. Andreas":[400,393.25799327078215,386.3478908498521,379.2823508251012,372.07255296093115,364.72825447431705,357.25797095393114,349.66926541693573,341.96912127854677,334.16436960142556,326.2621377565511],"H. Paulus":[828,817.7297606608677,807.0628342773082,796.0110223138059,784.5867596670239,772.8030518441516,760.6734318181162,748.2119339739821,735.4330830040833,722.3518962051648,708.9838981690889],"Totaal":[4939,4871.379740797411,4801.780982605118,4730.272611421962,4656.927347035283,4581.82142640088,4505.034474666116,4426.6495598634565,4346.753411589766,4265.436769540367,4182.79481554776]};
+const CAL_YEARS   = [2026,2027,2028,2029,2030,2031,2032,2033,2034,2035,2036];
+const AGE_BIN     = 5;
+
+// Split label e.g. "40-44" into two lines ["40","44"] for X ticks
+function splitLabel(l) {
+  if (l.includes('+')) return [l, ''];
+  const parts = l.split('-');
+  return parts.length === 2 ? [parts[0], parts[1]] : [l, ''];
+}
+
+// ── palette ─────────────────────────────────────────────────────────────────
+const PALETTE = {
+  'totaal':                  '#1a3a5c',
+  'goddelijke_verlosser':    '#2c7fb8',
+  'de_heer_die_wederkomt':   '#74c476',
+  'h_andreas':               '#fd8d3c',
+  'h_paulus':                '#9e9ac8',
+};
+function colorFor(id) { return PALETTE[id] || '#888'; }
+
+// Location display names for projection legend
+const LOC_NAMES = {
+  'Goddelijke Verlosser':  'Goddelijke Verlosser',
+  'De Heer die wederkomt': 'De Heer die wederkomt',
+  'H. Andreas':            'H. Andreas',
+  'H. Paulus':             'H. Paulus',
+  'Totaal':                'Totaal',
+};
+const LOC_COLORS = {
+  'Totaal':                '#1a3a5c',
+  'Goddelijke Verlosser':  '#2c7fb8',
+  'De Heer die wederkomt': '#41ab5d',
+  'H. Andreas':            '#fd8d3c',
+  'H. Paulus':             '#807dba',
+};
+
+// ── age distribution year toggles and tabs ─────────────────────────────────
+const ageYearBar = document.getElementById('age-year-toggles');
+const ageYearNote = document.getElementById('age-year-note');
+const ageLocationTotal = document.getElementById('age-location-total');
+const tabBar    = document.getElementById('age-tabs');
+const tabPanels = document.getElementById('age-panels');
+const ageCharts = {};
+const ageTabButtons = {};
+let activeAgeYear = AGE_SERIES[0].year;
+let activeAgeTabID = TABS[0].ID;
+
+function sumValues(values) {
+	return (values || []).reduce((acc, v) => acc + Number(v || 0), 0);
+}
+
+function formatTotal(total, year) {
+	return year === 2026 ? Math.round(total).toString() : total.toFixed(1);
+}
+
+function updateAgeTabTotals(year, activeSeries) {
+	TABS.forEach(tab => {
+		const btn = ageTabButtons[tab.ID];
+		if (!btn) return;
+		btn.textContent = tab.Label;
+	});
+}
+
+function updateActiveLocationTotal(year, activeSeries) {
+	const activeTab = TABS.find(t => t.ID === activeAgeTabID) || TABS[0];
+	const total = sumValues(activeSeries.byLocation[activeTab.ID]);
+	ageLocationTotal.textContent = 'Totaal ' + activeTab.Label + ': ' + formatTotal(total, year);
+}
+
+function setAgeYear(year) {
+	activeAgeYear = year;
+	ageYearBar.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.year) === year));
+	const activeSeries = AGE_SERIES.find(s => s.year === year);
+	ageYearNote.textContent = year === 2026 ? 'Weergave: 2026 actuals' : 'Weergave: 2036 projectie op basis van sterfte alleen';
+	updateAgeTabTotals(year, activeSeries);
+	updateActiveLocationTotal(year, activeSeries);
+
+	TABS.forEach(tab => {
+		const chart = ageCharts[tab.ID];
+		if (!chart) return;
+		chart.data.datasets[0].data = activeSeries.byLocation[tab.ID] || [];
+		chart.options.plugins.title.text = tab.Label + ' — ' + year;
+		chart.update();
+	});
+}
+
+AGE_SERIES.forEach((series, i) => {
+	const btn = document.createElement('button');
+	btn.className = 'tab-btn' + (i === 0 ? ' active' : '');
+	btn.textContent = String(series.year);
+	btn.dataset.year = series.year;
+	btn.addEventListener('click', () => setAgeYear(series.year));
+	ageYearBar.appendChild(btn);
+});
+
+TABS.forEach((tab, i) => {
+  // button
+  const btn = document.createElement('button');
+  btn.className = 'tab-btn' + (i === 0 ? ' active' : '');
+	btn.textContent = tab.Label;
+  btn.dataset.idx = i;
+  tabBar.appendChild(btn);
+	ageTabButtons[tab.ID] = btn;
+
+  // panel
+  const panel = document.createElement('div');
+  panel.className = 'tab-panel' + (i === 0 ? ' active' : '');
+  panel.id = 'panel-' + tab.ID;
+  const wrap = document.createElement('div');
+  wrap.className = 'chart-wrap';
+  const canvas = document.createElement('canvas');
+  canvas.id = 'chart-' + tab.ID;
+  wrap.appendChild(canvas);
+  panel.appendChild(wrap);
+  tabPanels.appendChild(panel);
+
+  // chart
+	const chart = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: LABELS.map(splitLabel),
+      datasets: [{
+        label: tab.Label,
+        data: tab.Counts,
+        backgroundColor: colorFor(tab.ID),
+        borderColor: 'transparent',
+        borderWidth: 0,
+        borderRadius: 3,
+        categoryPercentage: 0.92,
+        barPercentage: 0.95,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+				title: { display: true, text: tab.Label + ' — ' + activeAgeYear, color: '#1a3a5c', font: { size: 14, weight: '600' } },
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: ctx => 'Leeftijd ' + LABELS[ctx[0].dataIndex],
+						label: ctx => ' ' + Number(ctx.parsed.y).toFixed(activeAgeYear === 2026 ? 0 : 1) + ' personen',
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: {
+            maxRotation: 0,
+            minRotation: 0,
+            font: { size: 11 },
+            color: '#555',
+          },
+          grid: { display: false },
+          title: { display: true, text: 'Leeftijdsgroep (jaren)', font: { size: 12 }, color: '#1a3a5c' }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { font: { size: 11 }, color: '#555' },
+          grid: { color: '#edf0f5' },
+          title: { display: true, text: 'Aantal personen', font: { size: 12 }, color: '#1a3a5c' }
+        }
+      }
+    }
+  });
+
+	ageCharts[tab.ID] = chart;
+});
+
+setAgeYear(activeAgeYear);
+
+// tab switching
+tabBar.addEventListener('click', e => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  tabBar.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  tabPanels.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+	const tab = TABS[btn.dataset.idx];
+	activeAgeTabID = tab.ID;
+	document.getElementById('panel-' + tab.ID).classList.add('active');
+	const activeSeries = AGE_SERIES.find(s => s.year === activeAgeYear);
+	updateActiveLocationTotal(activeAgeYear, activeSeries);
+});
+
+// ── projection chart ────────────────────────────────────────────────────────
+const projToggles = document.getElementById('proj-toggles');
+const allLocKeys  = Object.keys(PROJ_BASE);
+
+// build toggle checkboxes
+allLocKeys.forEach(loc => {
+  const id = 'chk-' + loc.replace(/\W/g,'_');
+  const wrap = document.createElement('label');
+  wrap.style.cssText = 'display:flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.82rem;';
+  const chk = document.createElement('input');
+  chk.type = 'checkbox';
+  chk.id   = id;
+  chk.value = loc;
+  chk.checked = true;
+  wrap.appendChild(chk);
+  const dot = document.createElement('span');
+  dot.style.cssText = 'display:inline-block;width:12px;height:12px;border-radius:2px;background:' + (LOC_COLORS[loc]||'#888');
+  wrap.appendChild(dot);
+  wrap.appendChild(document.createTextNode(' ' + loc));
+  projToggles.appendChild(wrap);
+  chk.addEventListener('change', rebuildProjChart);
+});
+
+// label for scenario
+const scenLabel = document.createElement('span');
+scenLabel.style.cssText = 'margin-left:auto;font-size:.8rem;color:#888;';
+scenLabel.textContent = '— doorgetrokken: basis · gestippeld: optimistisch (+3 jaar)';
+projToggles.appendChild(scenLabel);
+
+function buildProjDatasets() {
+  const ds = [];
+  allLocKeys.forEach(loc => {
+    const chk = document.querySelector('input[value="' + CSS.escape(loc) + '"]');
+    if (!chk || !chk.checked) return;
+    const col = LOC_COLORS[loc] || '#888';
+    ds.push({
+      label: loc + ' (basis)',
+      data: PROJ_BASE[loc],
+      borderColor: col,
+      backgroundColor: 'transparent',
+      borderWidth: loc === 'Totaal' ? 3 : 2,
+      pointRadius: 3,
+      tension: 0.3,
+      borderDash: [],
+    });
+    ds.push({
+      label: loc + ' (optimistisch)',
+      data: PROJ_OPT[loc],
+      borderColor: col,
+      backgroundColor: 'transparent',
+      borderWidth: loc === 'Totaal' ? 2 : 1.5,
+      pointRadius: 2,
+      tension: 0.3,
+      borderDash: [6, 4],
+    });
+  });
+  return ds;
+}
+
+const projCtx = document.getElementById('projChart').getContext('2d');
+const projChart = new Chart(projCtx, {
+  type: 'line',
+  data: { labels: CAL_YEARS, datasets: buildProjDatasets() },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + Math.round(ctx.parsed.y) }
+      }
+    },
+    scales: {
+      x: {
+        ticks: { font: { size: 11 }, color: '#555' },
+        grid: { color: '#edf0f5' },
+        title: { display: true, text: 'Jaar', font: { size: 12 }, color: '#1a3a5c' }
+      },
+      y: {
+        beginAtZero: false,
+        ticks: { font: { size: 11 }, color: '#555' },
+        grid: { color: '#edf0f5' },
+        title: { display: true, text: 'Verwacht aantal parochianen', font: { size: 12 }, color: '#1a3a5c' }
+      }
+    }
+  }
+});
+
+function rebuildProjChart() {
+  projChart.data.datasets = buildProjDatasets();
+  projChart.update();
+}
+</script>
+</body>
+</html>
